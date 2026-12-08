@@ -3,6 +3,18 @@
 // AXEL_CONTACT_FRICTION_V5_20261121
 const $=s=>document.querySelector(s), fmt=n=>'Gs. '+Number(n).toLocaleString('es-PY');
 const defaultMedia={slides:[],photos:[],videos:[]};let media=defaultMedia, catalog=null, slideIndex=0, slideTimer;
+let axelLocalGalleries={photos:[],videos:[]};
+function axelLocalMediaPath(path,kind){
+ if(typeof path!=='string')return '';
+ const pattern=kind==='video'?/^assets\/videos\/[A-Za-z0-9_./-]+\.mp4$/i:/^assets\/photos\/[A-Za-z0-9_./-]+\.(jpg|jpeg|png|webp)$/i;
+ if(path.includes('..')||!pattern.test(path))return '';
+ return path;
+}
+async function axelLoadLocalGalleries(){
+ const result=await loadJSON('data/galerias-publicas.json',{photos:[],videos:[]});
+ axelLocalGalleries={photos:Array.isArray(result?.photos)?result.photos:[],videos:Array.isArray(result?.videos)?result.videos:[]};
+}
+
 const emojiByTheme={school:'🏫',food:'🎩',venue:'✨',extras:'🍿'};
 async function loadJSON(path,fallback){try{const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error('No se pudo cargar '+path);return await r.json()}catch(e){console.warn(e);return fallback}}
 function safeUrl(path){if(typeof path!=='string')return '';const s=path.trim();if(!s||s.startsWith('//')||/^(javascript|data):/i.test(s))return '';if(/^https?:\/\//i.test(s))return s;if(s.startsWith('/')||s.includes('..'))return '';return s}
@@ -79,13 +91,16 @@ function axelPhotoUrl(path){
 }
 async function renderPhotos(){
  const root=$('#photo-grid');if(!root)return;root.replaceChildren();
- let photos=[];let remoteOk=false;
- try{
-  const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/axel_v10_fotos_publicas',{
-   method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'
-  });
-  if(response.ok){const data=await response.json();if(Array.isArray(data)){remoteOk=true;photos=data.map(x=>({src:axelPhotoUrl(x.storage_path)})).filter(x=>x.src)}}
- }catch(error){console.warn('Galería Supabase no disponible',error)}
+ let photos=(axelLocalGalleries.photos||[]).map(x=>({src:axelLocalMediaPath(x?.src,'photo')})).filter(x=>x.src);
+ if(!photos.length){
+  try{
+   // Respaldo temporal: solamente hasta copiar los archivos originales a GitHub Pages.
+   const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/axel_v10_fotos_publicas',{
+    method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'
+   });
+   if(response.ok){const data=await response.json();if(Array.isArray(data))photos=data.map(x=>({src:axelPhotoUrl(x.storage_path)})).filter(x=>x.src)}
+  }catch(error){console.warn('Galería antigua no disponible',error)}
+ }
  // Respaldo temporal: conservar fotografías que ya estaban en el sitio hasta publicar la primera nueva.
  if(!photos.length){photos=(Array.isArray(media.photos)?media.photos:[]).map(x=>({src:safeUrl(x.image)})).filter(x=>x.src)}
  if(!photos.length){root.append(empty('📸','Próximamente compartiremos más momentos mágicos.'));return}
@@ -139,6 +154,7 @@ function youtubeEmbed(url){try{const u=new URL(url);let id='';if(['youtube.com',
 // Esta sección no utiliza la sesión administrativa ni modifica reservas o calendario.
 const AXEL_V9_VIDEO_BUCKET='axel-videos';
 function axelVideoUrl(path){
+  const local=axelLocalMediaPath(path,'video');if(local)return local;
   if(typeof path!=='string'||!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)*\.mp4$/i.test(path)||path.includes('..'))return '';
   return SUPABASE_URL+'/storage/v1/object/public/'+AXEL_V9_VIDEO_BUCKET+'/'+path.split('/').map(encodeURIComponent).join('/');
 }
@@ -147,15 +163,18 @@ async function renderVideos(){
   const root=$('#video-grid');if(!root)return;
   root.replaceChildren();
   const status=el('p','axel-v9-video-status','Cargando videos de Mago Axel…');status.setAttribute('role','status');root.append(status);
-  let videos=[];
-  try{
+  let videos=(axelLocalGalleries.videos||[]).map(x=>({storage_path:axelLocalMediaPath(x?.src,'video'),titulo:String(x?.titulo||'Mago Axel en acción'),descripcion:String(x?.descripcion||'')})).filter(x=>x.storage_path);
+  if(!videos.length){
+   try{
+    // Respaldo temporal de Supabase hasta migrar los MP4 originales.
     const res=await fetch(SUPABASE_URL+'/rest/v1/rpc/axel_v9_videos_publicos',{
       method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'
     });
     if(!res.ok)throw Error('Videos no disponibles (HTTP '+res.status+')');
     const rows=await res.json();if(!Array.isArray(rows))throw Error('Respuesta de videos inválida');
     videos=rows.filter(v=>axelVideoUrl(v.storage_path));
-  }catch(error){console.warn('Mago Axel: no se pudieron consultar videos publicados',error);status.textContent='Por el momento no podemos mostrar los videos. Volvé a intentarlo más tarde.';return;}
+   }catch(error){console.warn('Videos anteriores no disponibles',error);}
+  }
   if(!videos.length){status.textContent='Próximamente compartiremos más momentos mágicos.';return;}
   root.replaceChildren();
   const wrap=el('div','axel-v9-carousel');
@@ -592,7 +611,7 @@ function addBookingWhatsapp(city,plan,day,hour){
    if(!response.ok||result.ok!==true||!Number.isSafeInteger(result.numero_solicitud))
     throw Error(result.error||result.mensaje||'No fue posible registrar la solicitud.');
    sessionStorage.setItem('axel_contact_last',String(Date.now()));
-   const message='¡Hola, Mago Axel! 🎩✨ Quiero contratar un show.\n\nSolicitud: '+result.numero_solicitud+'\nCliente: '+client+'\nWhatsApp del cliente: '+telefonoValidado.numero+'\n\n'+bookingSummary(city,plan,day,hour)+'\n\n¿Podemos confirmar la disponibilidad y coordinar la reserva?';
+   const message='Hola, Mago Axel. Quiero contratar un show.\n\nSolicitud: '+result.numero_solicitud+'\nCliente: '+client+'\nWhatsApp del cliente: '+telefonoValidado.numero+'\n\n'+bookingSummary(city,plan,day,hour)+'\n\n¿Podemos confirmar la disponibilidad y coordinar la reserva?';
    const wa='https://wa.me/595961871700?text='+encodeURIComponent(message);
    if(whatsappTab)whatsappTab.location.replace(wa);
    else {const link=el('a','btn','Abrir WhatsApp para finalizar →');link.href=wa;link.target='_blank';link.rel='noopener noreferrer';form.append(link);}
@@ -736,5 +755,5 @@ function handleMessage(message){
  addBubble('Puedo ayudarte con '+names[selectedPlan]+' en '+selectedCity+'. ¿Querés consultar una fecha, conocer otro plan o preguntar algo específico del show?');
 }
 function populateCities(){const cities=new Set([...liveCities.values()].map(x=>x.name));const sel=$('#city');sel.querySelectorAll('option:not([value=""])').forEach(o=>o.remove());[...cities].sort((a,b)=>a.localeCompare(b,'es')).forEach(c=>{const o=el('option','',c);o.value=c;sel.append(o)});const other=el('option','','Otra ciudad (cotización personalizada)');other.value='Otra ciudad';sel.append(other)}
-async function init(){media=await loadJSON('data/media.json',defaultMedia);catalog=await loadJSON('data/catalogo-base.json',{});await loadCommercialData();renderSlides();restartTimer();setupSliderInteractions();renderPhotos();renderVideos();populateCities();$('#year').textContent=new Date().getFullYear();$('#prev').addEventListener('click',()=>setSlide(slideIndex-1));$('#next').addEventListener('click',()=>setSlide(slideIndex+1));$('#consult').addEventListener('click',consult);const freeTextForm=$('#chat-form');if(freeTextForm)freeTextForm.remove();$('#menu').addEventListener('click',()=>$('#nav').classList.toggle('open'));document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>$('#nav').classList.remove('open')));document.querySelectorAll('[data-interest]').forEach(a=>a.addEventListener('click',(event)=>{event.preventDefault();const name=a.dataset.interest;selectedPlan=planIds[name]||null;addBubble('Me interesa: '+name,'user');if(selectedCity&&selectedPlan)showPlan(selectedCity,selectedPlan);else if(!selectedCity)addBubble('¡Excelente elección! 🎩 ¿En qué ciudad será tu evento? Así puedo darte los detalles y el precio de este plan.');irAChatAxel();}));document.addEventListener('click',(event)=>{const link=event.target.closest('a[href="#asistente"],a[href="#axel-chat-card"]');if(!link)return;event.preventDefault();irAChatAxel();},true)}
+async function init(){media=await loadJSON('data/media.json',defaultMedia);await axelLoadLocalGalleries();catalog=await loadJSON('data/catalogo-base.json',{});await loadCommercialData();renderSlides();restartTimer();setupSliderInteractions();renderPhotos();renderVideos();populateCities();$('#year').textContent=new Date().getFullYear();$('#prev').addEventListener('click',()=>setSlide(slideIndex-1));$('#next').addEventListener('click',()=>setSlide(slideIndex+1));$('#consult').addEventListener('click',consult);const freeTextForm=$('#chat-form');if(freeTextForm)freeTextForm.remove();$('#menu').addEventListener('click',()=>$('#nav').classList.toggle('open'));document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>$('#nav').classList.remove('open')));document.querySelectorAll('[data-interest]').forEach(a=>a.addEventListener('click',(event)=>{event.preventDefault();const name=a.dataset.interest;selectedPlan=planIds[name]||null;addBubble('Me interesa: '+name,'user');if(selectedCity&&selectedPlan)showPlan(selectedCity,selectedPlan);else if(!selectedCity)addBubble('¡Excelente elección! 🎩 ¿En qué ciudad será tu evento? Así puedo darte los detalles y el precio de este plan.');irAChatAxel();}));document.addEventListener('click',(event)=>{const link=event.target.closest('a[href="#asistente"],a[href="#axel-chat-card"]');if(!link)return;event.preventDefault();irAChatAxel();},true)}
 init();
