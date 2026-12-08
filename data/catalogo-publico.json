@@ -1,0 +1,291 @@
+{
+  "version": "2026-12-08",
+  "nota": "Tarifas no verificadas se muestran como a confirmar. Revisar el precio comercial antes de publicar nuevos importes.",
+  "filas": [
+    {
+      "ciudad": "Asunción",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Asunción",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Asunción",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Asunción",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "Asunción",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Lambaré",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Lambaré",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Lambaré",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Lambaré",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "Lambaré",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Fernando de la Mora",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Fernando de la Mora",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Fernando de la Mora",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Fernando de la Mora",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "Fernando de la Mora",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "San Lorenzo",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "San Lorenzo",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "San Lorenzo",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "San Lorenzo",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "San Lorenzo",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Ñemby",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Ñemby",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Ñemby",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Ñemby",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "Ñemby",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "San Antonio",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "San Antonio",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "San Antonio",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "San Antonio",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "San Antonio",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Villa Elisa",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Villa Elisa",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Villa Elisa",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Villa Elisa",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "Villa Elisa",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Capiatá",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Capiatá",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Capiatá",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Capiatá",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "Capiatá",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Ypané",
+      "codigo": "escolar",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Ypané",
+      "codigo": "express",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Ypané",
+      "codigo": "full_fest",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Ypané",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "Ypané",
+      "codigo": "combo_total",
+      "precio_guaranies": null
+    },
+    {
+      "ciudad": "Luque",
+      "codigo": "escolar",
+      "precio_guaranies": 480000
+    },
+    {
+      "ciudad": "Luque",
+      "codigo": "express",
+      "precio_guaranies": 550000
+    },
+    {
+      "ciudad": "Luque",
+      "codigo": "full_fest",
+      "precio_guaranies": 600000
+    },
+    {
+      "ciudad": "Luque",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 670000
+    },
+    {
+      "ciudad": "J. A. Saldívar",
+      "codigo": "full_fest",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "J. A. Saldívar",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 700000
+    },
+    {
+      "ciudad": "Itá",
+      "codigo": "full_fest",
+      "precio_guaranies": 650000
+    },
+    {
+      "ciudad": "Itá",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 700000
+    },
+    {
+      "ciudad": "Itauguá",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 700000
+    },
+    {
+      "ciudad": "Villeta",
+      "codigo": "express",
+      "precio_guaranies": 550000
+    },
+    {
+      "ciudad": "Villeta",
+      "codigo": "full_fest",
+      "precio_guaranies": 600000
+    },
+    {
+      "ciudad": "Villeta",
+      "codigo": "full_fest_acomp",
+      "precio_guaranies": 680000
+    }
+  ]
+}
