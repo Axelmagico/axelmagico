@@ -271,16 +271,17 @@ async function renderVideos(){
 }
 
 const normalized=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-// Datos comerciales públicos: lectura limitada a una función RPC de Supabase.
-// La clave publicable no concede acceso a las tablas privadas.
-const SUPABASE_URL='https://hxyyvxmockrioesyymhe.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_NfOs6-XQiiY3_GfLEyZP1A_Z1Bu8DLs';
+// Catálogo público independiente de Supabase. Editar data/catalogo-publico.json al cambiar coberturas o precios.
+// Las tarifas nulas se muestran como «Precio a confirmar»; no inventar montos.
 let livePrices=new Map(),liveCities=new Map(),pricesReady=false;
+const CATALOGO_BASICO_CIUDADES=['Asunción','Lambaré','Fernando de la Mora','San Lorenzo','Ñemby','San Antonio','Villa Elisa','Capiatá','Ypané'];
 async function loadCommercialData(){
  try{
-  const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/axel_catalogo_publico',{method:'POST',headers:{'apikey':SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
-  if(!response.ok)throw new Error('Consulta comercial no disponible: '+response.status);
-  const rows=await response.json();if(!Array.isArray(rows))throw new Error('Formato comercial inválido');
+  const response=await fetch('data/catalogo-publico.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  const rows=Array.isArray(data)?data:data.filas;
+  if(!Array.isArray(rows)||rows.length===0)throw Error('Catálogo vacío');
   const nextPrices=new Map(),nextCities=new Map();
   for(const row of rows){
    if(!row.ciudad||!row.codigo||!Object.hasOwn(names,row.codigo))continue;
@@ -290,8 +291,16 @@ async function loadCommercialData(){
    const amount=row.precio_guaranies;
    nextPrices.set(cityKey+'|'+plan,typeof amount==='number'&&Number.isSafeInteger(amount)&&amount>0?amount:null);
   }
+  if(!nextCities.size)throw Error('Catálogo sin ciudades válidas');
   livePrices=nextPrices;liveCities=nextCities;pricesReady=true;
- }catch(error){console.error('Axel IA: no se pudieron cargar los precios públicos',error);pricesReady=false}
+ }catch(error){
+  console.error('Axel IA: catálogo público no disponible; se muestra cobertura básica sin importes',error);
+  livePrices=new Map();liveCities=new Map();
+  for(const ciudad of CATALOGO_BASICO_CIUDADES){
+   liveCities.set(normalized(ciudad),{name:ciudad,plans:['escolar','express','full_fest','full_fest_acomp','combo_total']});
+  }
+  pricesReady=true;
+ }
 }
 const names={escolar:'Show para cumple en escuela',express:'Show Express',full_fest:'Show Full Fest',full_fest_acomp:'Show Full Fest + Acompañamiento',combo_total:'Combo Diversión Total'};
 function groupOf(city){const c=normalized(city);for(const [group,data] of Object.entries(catalog?.grupos||{})){if((data.ciudades||[]).some(x=>normalized(x)===c))return group}return 'D'}
