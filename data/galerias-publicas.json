@@ -1,4 +1,14 @@
 {
-  "photos": [],
+  "photos": [
+    {
+      "src": "assets/photos/2e073d5dce0d472f961e0e2deb64dd47.png"
+    },
+    {
+      "src": "assets/photos/9a615671560b427d9100a565fc1a01d6.png"
+    },
+    {
+      "src": "assets/photos/097bdfe638ef44f1aac54028ccef2479.jpg"
+    }
+  ],
   "videos": []
 }
