@@ -91,18 +91,35 @@ function axelPhotoUrl(path){
 }
 async function renderPhotos(){
  const root=$('#photo-grid');if(!root)return;root.replaceChildren();
- let photos=(axelLocalGalleries.photos||[]).map(x=>({src:axelLocalMediaPath(x?.src,'photo')})).filter(x=>x.src);
- if(!photos.length){
-  try{
-   // Respaldo temporal: solamente hasta copiar los archivos originales a GitHub Pages.
-   const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/axel_v10_fotos_publicas',{
-    method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'
-   });
-   if(response.ok){const data=await response.json();if(Array.isArray(data))photos=data.map(x=>({src:axelPhotoUrl(x.storage_path)})).filter(x=>x.src)}
-  }catch(error){console.warn('Galería antigua no disponible',error)}
+ // V4.8: agregar las fotos nuevas, sin ocultar las anteriores.
+ const local=(axelLocalGalleries.photos||[]).map(x=>({src:axelLocalMediaPath(x?.src,'photo')})).filter(x=>x.src);
+ const historic=[];
+ try{
+  if(typeof SUPABASE_URL==='string'&&SUPABASE_URL.startsWith('https://')&&typeof SUPABASE_PUBLISHABLE_KEY==='string'){
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),7000);
+   try{
+    const response=await fetch(SUPABASE_URL+'/rest/v1/rpc/axel_v10_fotos_publicas',{
+     method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
+     body:'{}',cache:'no-store',signal:controller.signal
+    });
+    if(response.ok){
+     const rows=await response.json();
+     if(Array.isArray(rows))for(const r of rows){
+      const src=axelPhotoUrl(r?.storage_path);if(src)historic.push({src});
+     }
+    }
+   }finally{clearTimeout(timeout)}
+  }
+ }catch(error){console.warn('Galería histórica no disponible; las fotos de GitHub permanecen visibles',error)}
+ // También conservar las fotos de respaldo que pudieran existir en data/media.json.
+ const fallback=(Array.isArray(media.photos)?media.photos:[]).map(x=>({src:safeUrl(x.image)})).filter(x=>x.src);
+ const photos=[];const seen=new Set();
+ for(const item of [...local,...historic,...fallback]){
+  const key=item.src.replace(/#.*$/,'').replace(/\?.*$/,'');
+  if(!key||seen.has(key))continue;
+  seen.add(key);photos.push(item);
  }
- // Respaldo temporal: conservar fotografías que ya estaban en el sitio hasta publicar la primera nueva.
- if(!photos.length){photos=(Array.isArray(media.photos)?media.photos:[]).map(x=>({src:safeUrl(x.image)})).filter(x=>x.src)}
  if(!photos.length){root.append(empty('📸','Próximamente compartiremos más momentos mágicos.'));return}
  const region=el('div','axel-photo-carousel');
  const controls=el('div','axel-photo-controls');
@@ -163,17 +180,25 @@ async function renderVideos(){
   const root=$('#video-grid');if(!root)return;
   root.replaceChildren();
   const status=el('p','axel-v9-video-status','Cargando videos de Mago Axel…');status.setAttribute('role','status');root.append(status);
-  let videos=(axelLocalGalleries.videos||[]).map(x=>({storage_path:axelLocalMediaPath(x?.src,'video'),titulo:String(x?.titulo||'Mago Axel en acción'),descripcion:String(x?.descripcion||'')})).filter(x=>x.storage_path);
-  if(!videos.length){
-   try{
-    // Respaldo temporal de Supabase hasta migrar los MP4 originales.
-    const res=await fetch(SUPABASE_URL+'/rest/v1/rpc/axel_v9_videos_publicos',{
-      method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:'{}',cache:'no-store'
-    });
-    if(!res.ok)throw Error('Videos no disponibles (HTTP '+res.status+')');
-    const rows=await res.json();if(!Array.isArray(rows))throw Error('Respuesta de videos inválida');
-    videos=rows.filter(v=>axelVideoUrl(v.storage_path));
-   }catch(error){console.warn('Videos anteriores no disponibles',error);}
+  const local=(axelLocalGalleries.videos||[]).map(x=>({storage_path:axelLocalMediaPath(x?.src,'video'),titulo:String(x?.titulo||'Mago Axel en acción'),descripcion:String(x?.descripcion||'')})).filter(x=>x.storage_path);
+  const historic=[];
+  try{
+   if(typeof SUPABASE_URL==='string'&&SUPABASE_URL.startsWith('https://')&&typeof SUPABASE_PUBLISHABLE_KEY==='string'){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),7000);
+    try{
+     const res=await fetch(SUPABASE_URL+'/rest/v1/rpc/axel_v9_videos_publicos',{
+      method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},
+      body:'{}',cache:'no-store',signal:controller.signal
+     });
+     if(res.ok){const rows=await res.json();if(Array.isArray(rows))historic.push(...rows.filter(v=>axelVideoUrl(v?.storage_path)))}
+    }finally{clearTimeout(timeout)}
+   }
+  }catch(error){console.warn('Videos históricos no disponibles; los MP4 de GitHub permanecen visibles',error)}
+  const videos=[];const seen=new Set();
+  for(const item of [...local,...historic]){
+   const url=axelVideoUrl(item.storage_path);if(!url||seen.has(url))continue;
+   seen.add(url);videos.push(item);
   }
   if(!videos.length){status.textContent='Próximamente compartiremos más momentos mágicos.';return;}
   root.replaceChildren();
