@@ -597,8 +597,17 @@ function addBookingWhatsapp(city,plan,day,hour){
    else {const link=el('a','btn','Abrir WhatsApp para finalizar →');link.href=wa;link.target='_blank';link.rel='noopener noreferrer';form.append(link);}
    error.textContent='Solicitud registrada como pendiente. Continuá por WhatsApp para coordinar.';
   }catch(err){
-   if(whatsappTab)whatsappTab.close();
-   error.textContent=(err instanceof Error?err.message:'No fue posible registrar la solicitud.')+' Si hubo un corte de conexión, consultá por WhatsApp antes de reenviar para evitar duplicados.';
+   // Si la API pública está caída, la conversación por WhatsApp debe seguir disponible.
+   // No afirmar nunca que la solicitud fue guardada en SQLite.
+   const message='Hola, Mago Axel. Quisiera contratar un show.\\n\\nCliente: '+client+'\\nWhatsApp del cliente: '+telefonoValidado.numero+'\\n\\n'+bookingSummary(city,plan,day,hour)+'\\n\\nEl formulario web no pudo confirmar el registro. ¿Podrían verificar la solicitud y la disponibilidad sin duplicarla?';
+   const wa='https://wa.me/595961871700?text='+encodeURIComponent(message);
+   if(whatsappTab)whatsappTab.location.replace(wa);
+   else {
+    let link=form.querySelector('.axel-whatsapp-fallback');
+    if(!link){link=el('a','btn gold axel-whatsapp-fallback','Continuar por WhatsApp →');link.target='_blank';link.rel='noopener noreferrer';form.append(link);}
+    link.href=wa;
+   }
+   error.textContent='No pudimos confirmar el registro en el sistema. Podés continuar por WhatsApp con los datos del evento. No vuelvas a enviar el formulario hasta verificar con Mago Axel para evitar duplicados.';
    if(window.turnstile&&captchaId!==null){window.turnstile.reset(captchaId);captchaToken='';}
   }finally{button.disabled=false;button.textContent='💬 Quiero contratar por WhatsApp →';}
  });
