@@ -599,7 +599,7 @@ function addBookingWhatsapp(city,plan,day,hour){
   }catch(err){
    // Si la API pública está caída, la conversación por WhatsApp debe seguir disponible.
    // No afirmar nunca que la solicitud fue guardada en SQLite.
-   const message='Hola, Mago Axel. Quisiera contratar un show.\\n\\nCliente: '+client+'\\nWhatsApp del cliente: '+telefonoValidado.numero+'\\n\\n'+bookingSummary(city,plan,day,hour)+'\\n\\nEl formulario web no pudo confirmar el registro. ¿Podrían verificar la solicitud y la disponibilidad sin duplicarla?';
+   const message='Hola, Mago Axel. Quisiera contratar un show.\n\nCliente: '+client+'\nWhatsApp del cliente: '+telefonoValidado.numero+'\n\n'+bookingSummary(city,plan,day,hour)+'\n\nEl formulario web no pudo confirmar el registro. ¿Podrían verificar la solicitud y la disponibilidad sin duplicarla?';
    const wa='https://wa.me/595961871700?text='+encodeURIComponent(message);
    if(whatsappTab)whatsappTab.location.replace(wa);
    else {
