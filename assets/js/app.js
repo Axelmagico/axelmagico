@@ -276,7 +276,7 @@ const normalized=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 // Catálogo público independiente de Supabase. Editar data/catalogo-publico.json al cambiar coberturas o precios.
 // Las tarifas nulas se muestran como «Precio a confirmar»; no inventar montos.
 let livePrices=new Map(),liveCities=new Map(),pricesReady=false;
-const CATALOGO_BASICO_CIUDADES=['Asunción','Lambaré','Fernando de la Mora','San Lorenzo','Ñemby','San Antonio','Villa Elisa','Capiatá','Ypané'];
+// Las ciudades disponibles provienen exclusivamente del catálogo público actualizado.
 async function loadCommercialData(){
  try{
   const response=await fetch('data/catalogo-publico.json',{cache:'no-store'});
@@ -286,7 +286,7 @@ async function loadCommercialData(){
   if(!Array.isArray(rows)||rows.length===0)throw Error('Catálogo vacío');
   const nextPrices=new Map(),nextCities=new Map();
   for(const row of rows){
-   if(!row.ciudad||!row.codigo||!Object.hasOwn(names,row.codigo))continue;
+   if(!row.ciudad||!row.codigo||!Object.hasOwn(names,row.codigo)||row.plan_activo===false||row.ciudad_activa===false)continue;
    const cityKey=normalized(row.ciudad),plan=row.codigo;
    if(!nextCities.has(cityKey))nextCities.set(cityKey,{name:row.ciudad,plans:[]});
    if(!nextCities.get(cityKey).plans.includes(plan))nextCities.get(cityKey).plans.push(plan);
@@ -296,15 +296,11 @@ async function loadCommercialData(){
   if(!nextCities.size)throw Error('Catálogo sin ciudades válidas');
   livePrices=nextPrices;liveCities=nextCities;pricesReady=true;
  }catch(error){
-  console.error('Axel IA: catálogo público no disponible; se muestra cobertura básica sin importes',error);
-  livePrices=new Map();liveCities=new Map();
-  for(const ciudad of CATALOGO_BASICO_CIUDADES){
-   liveCities.set(normalized(ciudad),{name:ciudad,plans:['escolar','express','full_fest','full_fest_acomp','combo_total']});
-  }
-  pricesReady=true;
+  console.error('Axel IA: catálogo público no disponible. No se inventa cobertura ni tarifa.',error);
+  livePrices=new Map();liveCities=new Map();pricesReady=false;
  }
 }
-const names={escolar:'Show para cumple en escuela',express:'Show Express',full_fest:'Show Full Fest',full_fest_acomp:'Show Full Fest + Acompañamiento',combo_total:'Combo Diversión Total'};
+const names={escolar:'Show cumple en escuela',express:'Plan Express',full_fest:'Full Fest',full_fest_acomp:'Full Fest + Acompañamiento',adultos:'Show para adultos',combo_total:'Combo Diversión Total'};
 function groupOf(city){const c=normalized(city);for(const [group,data] of Object.entries(catalog?.grupos||{})){if((data.ciudades||[]).some(x=>normalized(x)===c))return group}return 'D'}
 function optionsFor(city,group){
  if(!pricesReady)return [];
@@ -320,12 +316,13 @@ function planNote(city,plan){
  return entry?.notas?.[plan]||'';
 }
 let selectedPlan=null, selectedCity=null, requestedDate=null, phase='city';
-const planIds={'Show para cumple en escuela':'escolar','Show Express':'express','Show Full Fest':'full_fest','Full Fest + Acompañamiento':'full_fest_acomp','Combo Diversión Total':'combo_total'};
+const planIds={'Show para cumple en escuela':'escolar','Show cumple en escuela':'escolar','Show en escuela':'escolar','Show Express':'express','Plan Express':'express','Show Full Fest':'full_fest','Full Fest':'full_fest','Show Full Fest + Acompañamiento':'full_fest_acomp','Full Fest + Acompañamiento':'full_fest_acomp','Show para adultos':'adultos','Combo Diversión Total':'combo_total'};
 const planDetails={
  escolar:{duration:'30 minutos',includes:'Magia participativa, juegos, animación y Tito Patito, adaptados a celebraciones escolares.'},
  express:{duration:'40 minutos',includes:'Juegos de magia interactivos, animación y momentos divertidos con el público.'},
  full_fest:{duration:'50 minutos',includes:'Magia interactiva, títeres y aparición de Sacachispas.'},
  full_fest_acomp:{duration:'50 minutos de show, más acompañamiento durante momentos del festejo',includes:'Show Full Fest, acompañamiento para cantar el cumpleaños, apoyo en piñata y entrega de sorpresitas.'},
+ adultos:{duration:'45 minutos',includes:'Dinámicas de magia individuales y grupales.'},
  combo_total:{duration:'50 minutos de show, más acompañamiento; servicios complementarios durante 2 horas',includes:'Full Fest con acompañamiento, Globo Loco inflable de 4 × 4 metros, algodón de azúcar y pororó.'}
 };
 function addBubble(text,who='bot'){const chat=$('#chat'),bubble=el('div','bubble '+who,text);bubble.style.flexShrink='0';chat.append(bubble);chat.scrollTop=chat.scrollHeight;return bubble}
@@ -370,7 +367,7 @@ function showPlan(city,plan){if(!pricesReady){addBubble('En este momento no pued
  addBubble(out);eventDateTimeForm();}
 // Etapa 4: consulta pública de disponibilidad (solo lectura; no reserva).
 const AXEL_AVAILABILITY_URL='https://script.google.com/macros/s/AKfycbyaytKu0aEBOYsC1P0qoe_6r9pRnX-Plf30EFRG1H9tj6_XLDYfq_S_HyHPXPr2AnmM1A/exec';
-const PLAN_SHOW_MINUTES={escolar:30,express:40,full_fest:50,full_fest_acomp:50,combo_total:50};
+const PLAN_SHOW_MINUTES={escolar:30,express:40,full_fest:50,full_fest_acomp:50,adultos:45,combo_total:50};
 async function checkCalendarAvailability(day,hour,plan){
  const duration=PLAN_SHOW_MINUTES[plan];
  if(!duration)throw Error('Duración de show desconocida');
